@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="UniSitter" />
+  <title>UniSitter — Pianificatore Appelli, Piano di Studi PDF (SSD) e Media 110</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #0f172a; color: #f8fafc; line-height: 1.35; }
+    h1, h2 { color: #e2e8f0; margin-top: 0; }
+    .header-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
+    .install-banner { background: #172554; border: 1px solid #3b82f6; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 13px; color: #dbeafe; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; }
+    .kpi { font-size: 22px; font-weight: bold; color: #38bdf8; margin-top: 6px; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; background: #1e293b; min-width: 860px; }
+    th, td { border: 1px solid #334155; padding: 8px 10px; text-align: left; font-size: 13px; }
+    th { background: #263549; color: #f8fafc; }
+    input, select, button { padding: 7px 9px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; font-size: 13px; }
+    button { background: #0284c7; border-color: #0284c7; cursor: pointer; font-weight: bold; }
+    button:hover { background: #0369a1; }
+    button.secondary { background: #334155; border-color: #475569; }
+    button.secondary:hover { background: #475569; }
+    button.install-btn { background: #16a34a; border-color: #22c550; color: #ffffff; }
+    button.install-btn:hover { background: #15803d; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; border-bottom: 1px solid #334155; padding-bottom: 10px; }
+    .tab-btn { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    .tab-btn.active { background: #0284c7; border-color: #38bdf8; color: #ffffff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .done-row { opacity: 0.68; }
+    .badge-done { background: #14532d; color: #86efac; padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+    .badge-todo { background: #1e3a8a; color: #93c5fd; padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+    .badge-year { background: #334155; color: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+    .badge-ssd { background: #3b0764; color: #e9d5ff; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-family: monospace; white-space: nowrap; }
+    .status-box { background: #1e293b; border-left: 4px solid #38bdf8; padding: 10px 14px; border-radius: 6px; font-size: 13px; color: #cbd5e1; margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+  <div class="header-row">
+    <h1>UniSitter</h1>
+    <button type="button" class="install-btn" id="installPwaBtn">Installa App su Dispositivo</button>
+  </div>
+  <p>Applicazione per piano di studi da PDF (classificazione automatica per <strong>SSD</strong> su 1°, 2° e 3° anno), 3 appelli senza sovrapposizioni, tab con tutti gli appelli e media ponderata su 110.</p>
+
+  <div class="install-banner" id="installGuide">
+    <div>
+      <strong>Come installarla subito:</strong> su <strong>Android (Chrome)</strong> tocca <em>Installa App su Dispositivo</em> o il menu ⋮ → <em>Aggiungi a schermata Home</em>. Su <strong>iPhone / iPad (Safari)</strong> tocca il tasto <em>Condividi</em> (□↑) → <em>Aggiungi alla schermata Home</em>.
+    </div>
+    <span id="pwaModeBadge" class="badge-todo">Modalità Browser</span>
+  </div>
+
+  <div class="install-banner" style="background:#0f2922; border-color:#10b981; color:#d1fae5;">
+    <div>
+      <strong>Estensione Browser inclusa nell'app:</strong> clicca su <strong>Scarica Estensione Browser (.ZIP)</strong> qui sotto (o nella barra in alto), estrai la cartella e caricala da <code>chrome://extensions</code> (o Edge/Brave) attivando <em>Modalità sviluppatore → Carica estensione non pacchettizzata</em> per scaricare il calendario <code>.ICS</code> degli appelli con un clic.
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button type="button" id="loadPlanBtn" style="background:#2563eb;border-color:#93c5fd;color:#ffffff;" onclick="document.getElementById('studyPlanInput').click()">Carica Piano Studi (.PDF)</button>
+    <input type="file" id="studyPlanInput" accept=".pdf,application/pdf" style="display:none" />
+
+    <label>Anno Calendario:
+      <select id="calendarYearSelect">
+        <option value="1">1° Anno</option>
+        <option value="2">2° Anno</option>
+        <option value="3">3° Anno</option>
+      </select>
+    </label>
+    <button type="button" id="loadCalendarBtn" style="background:#ea580c;border-color:#fdba74;color:#ffffff;" onclick="document.getElementById('appealsInput').click()">Carica Calendario (.ICS)</button>
+    <input type="file" id="appealsInput" accept=".ics,text/calendar" style="display:none" />
+
+    <label>Piano Attivo:
+      <select id="planSelect">
+        <option value="Full Access Plus">Full Access Plus</option>
+        <option value="Full Access">Full Access</option>
+        <option value="Base">Base</option>
+      </select>
+    </label>
+    <label>Min. giorni tra materie: <input type="number" id="gapSubjects" value="45" min="0" style="width:65px" /></label>
+    <label>Min. giorni tra tentativi: <input type="number" id="gapAttempts" value="20" min="0" style="width:65px" /></label>
+    <label>Data 1° esame (Prio 1 - da calendario): <select id="firstExamDateSelect"><option value="">-- Automatica --</option></select></label>
+    <button type="button" class="install-btn" id="downloadExtBtn" title="Scarica estensione browser per estrarre il calendario .ICS">Scarica Estensione Browser (.ZIP)</button>
+    <button type="button" class="install-btn" id="exportBackupBtn" style="background:#0f766e;border-color:#5eead4;color:#ffffff;" title="Scarica un file JSON con tutti i tuoi dati salvati">Esporta Backup (.JSON)</button>
+    <button type="button" class="secondary" id="importBackupBtn" style="background:#7e22ce;border-color:#d8b4fe;color:#ffffff;" onclick="document.getElementById('importBackupInput').click()" title="Ripristina i dati da un file JSON di backup">Importa Backup (.JSON)</button>
+    <input type="file" id="importBackupInput" accept=".json,application/json" style="display:none" />
+    <button type="button" class="secondary" id="resetBtn">Reset Dati</button>
+  </div>
+
+  <div id="statusMsg" class="status-box">App pronta e azzerata. Carica il piano di studi (.PDF): ogni materia verrà assegnata automaticamente a 1°, 2° o 3° anno in base al codice <strong>SSD</strong>. Usa <strong>Esporta Backup (.JSON)</strong> e <strong>Importa Backup (.JSON)</strong> per salvare e recuperare tutti i dati anche se cancelli la cronologia.</div>
+
+  <div class="grid">
+    <div class="card"><div>Media Ponderata su 110</div><div class="kpi" id="kpiAvg110">0.00 / 110</div></div>
+    <div class="card"><div>Media Ponderata su 30</div><div class="kpi" id="kpiAvg30">0.00 / 30</div></div>
+    <div class="card"><div>CFU Sostenuti / Totali</div><div class="kpi" id="kpiCfu">0 / 0</div></div>
+    <div class="card"><div>Esami Ancora da Fare</div><div class="kpi" id="kpiPending">0</div></div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button type="button" class="tab-btn active" data-tab="tab-year1" style="background:#1d4ed8;border-color:#60a5fa;color:#ffffff;" onclick="switchTab('tab-year1')">1° Anno <span id="hlBadge1" style="margin-left:8px;padding:2px 8px;border-radius:999px;font-size:11px;cursor:pointer;border:1px solid #a7f3d0;background:#10b981;color:#052e16;" onclick="event.stopPropagation();toggleYearHighlight(1)" title="Clicca per attivare/spegnere: Evidenziato / Spento">Evidenziato · clicca</span></button>
+    <button type="button" class="tab-btn" data-tab="tab-year2" style="background:#6d28d9;border-color:#a78bfa;color:#ffffff;" onclick="switchTab('tab-year2')">2° Anno <span id="hlBadge2" style="margin-left:8px;padding:2px 8px;border-radius:999px;font-size:11px;cursor:pointer;border:1px solid #a7f3d0;background:#10b981;color:#052e16;" onclick="event.stopPropagation();toggleYearHighlight(2)" title="Clicca per attivare/spegnere: Evidenziato / Spento">Evidenziato · clicca</span></button>
+    <button type="button" class="tab-btn" data-tab="tab-year3" style="background:#be185d;border-color:#f472b6;color:#ffffff;" onclick="switchTab('tab-year3')">3° Anno <span id="hlBadge3" style="margin-left:8px;padding:2px 8px;border-radius:999px;font-size:11px;cursor:pointer;border:1px solid #a7f3d0;background:#10b981;color:#052e16;" onclick="event.stopPropagation();toggleYearHighlight(3)" title="Clicca per attivare/spegnere: Evidenziato / Spento">Evidenziato · clicca</span></button>
+    <button type="button" class="tab-btn" data-tab="tab-all-appeals" onclick="switchTab('tab-all-appeals')">Tutti gli Appelli</button>
+  </div>
+
+  <!-- TAB 1° ANNO / PIANO PRINCIPALE -->
+  <div id="tab-year1" class="tab-panel active">
+    <h2>1° Anno — Materie (determinate da SSD), Bonus e 3 Appelli Senza Sovrapposizioni</h2>
+    <div id="prioSummary1" class="status-box" style="margin-bottom:10px"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Materia</th>
+            <th>SSD</th>
+            <th>Anno</th>
+            <th>CFU</th>
+            <th>Priorità (1–5)</th>
+            <th>Già Fatto</th>
+            <th>Esame (/24)</th>
+            <th>Presenza (7 dom.)</th>
+            <th>Pt. Sincrone</th>
+            <th>Pt. Elaborati</th>
+            <th>Totale (/30)</th>
+            <th>1° Appello</th>
+            <th>Giorni al 1° Appello</th>
+            <th>2° Appello</th>
+            <th>3° Appello</th>
+            <th>Stato</th>
+          </tr>
+        </thead>
+        <tbody id="year1Body"></tbody>
+      </table>
+    </div>
+
+    <h2 style="margin-top:24px">Appelli Assegnati Senza Sovrapposizioni (Max 3 per Materia)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Giorni Mancanti</th>
+            <th>Tentativo</th>
+            <th>Materia</th>
+            <th>Anno</th>
+            <th>Priorità</th>
+            <th>Sede / Modalità</th>
+          </tr>
+        </thead>
+        <tbody id="scheduledAppealsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 2° ANNO -->
+  <div id="tab-year2" class="tab-panel">
+    <h2>2° Anno — Materie dal Piano di Studi (determinate da SSD)</h2>
+    <div id="prioSummary2" class="status-box" style="margin-bottom:10px"></div>
+    <p style="color:#94a3b8;font-size:13px">Le materie del 2° anno vengono classificate automaticamente dal codice SSD presente nel PDF (es. ING-IND/10, ING-INF/05, SECS-P/08, ecc.). Puoi comunque modificare manualmente l'anno di ogni materia.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Materia</th>
+            <th>SSD</th>
+            <th>Anno</th>
+            <th>CFU</th>
+            <th>Priorità (1–5)</th>
+            <th>Già Fatto</th>
+            <th>Esame (/24)</th>
+            <th>Presenza (7 dom.)</th>
+            <th>Pt. Sincrone</th>
+            <th>Pt. Elaborati</th>
+            <th>Totale (/30)</th>
+            <th>1° Appello</th>
+            <th>Giorni al 1° Appello</th>
+            <th>2° Appello</th>
+            <th>3° Appello</th>
+            <th>Stato</th>
+          </tr>
+        </thead>
+        <tbody id="year2Body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 3° ANNO -->
+  <div id="tab-year3" class="tab-panel">
+    <h2>3° Anno — Materie dal Piano di Studi (determinate da SSD)</h2>
+    <div id="prioSummary3" class="status-box" style="margin-bottom:10px"></div>
+    <p style="color:#94a3b8;font-size:13px">Le materie del 3° anno vengono classificate automaticamente dal codice SSD presente nel PDF (es. ING-INF/01-03, IUS/*, ecc.). Puoi comunque modificare manualmente l'anno di ogni materia.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Materia</th>
+            <th>SSD</th>
+            <th>Anno</th>
+            <th>CFU</th>
+            <th>Priorità (1–5)</th>
+            <th>Già Fatto</th>
+            <th>Esame (/24)</th>
+            <th>Presenza (7 dom.)</th>
+            <th>Pt. Sincrone</th>
+            <th>Pt. Elaborati</th>
+            <th>Totale (/30)</th>
+            <th>1° Appello</th>
+            <th>Giorni al 1° Appello</th>
+            <th>2° Appello</th>
+            <th>3° Appello</th>
+            <th>Stato</th>
+          </tr>
+        </thead>
+        <tbody id="year3Body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB TUTTI GLI APPELLI -->
+  <div id="tab-all-appeals" class="tab-panel">
+    <h2>Tutti gli Appelli Disponibili (Completi, Filtrati per Piano e Ordinati per Data)</h2>
+    <div class="toolbar" style="margin-top:10px">
+      <label>Filtra per materia / sede: <input type="text" id="allAppealsFilter" placeholder="Es. Analisi, Fisica, Roma, Milano..." oninput="renderAllAppealsTab()" style="width:220px" /></label>
+      <label><input type="checkbox" id="onlyActivePlanFilter" checked onchange="renderAllAppealsTab()" /> Mostra solo compatibili con il piano attivo</label>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Giorni Mancanti</th>
+            <th>Materia</th>
+            <th>Anno Piano</th>
+            <th>Priorità</th>
+            <th>Compatibile Piano</th>
+            <th>Sede / Modalità</th>
+          </tr>
+        </thead>
+        <tbody id="allAppealsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    // Setup PWA icon (192x192 & 512x512 via canvas) + Web App Manifest + Service Worker
+    (function setupPwa() {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const badge = document.getElementById('pwaModeBadge');
+      if (badge && isStandalone) {
+        badge.textContent = 'App Installata (Standalone)';
+        badge.className = 'badge-done';
+      }
+
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 192;
+        canvas.height = 192;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.roundRect(0, 0, 192, 192, 36);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 84px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('US', 96, 102);
+        const iconUrl = canvas.toDataURL('image/png');
+
+        const appleLink = document.createElement('link');
+        appleLink.rel = 'apple-touch-icon';
+        appleLink.href = iconUrl;
+        document.head.appendChild(appleLink);
+
+        const manifest = {
+          name: 'UniSitter',
+          short_name: 'UniSitter',
+          description: 'Pianifica 3 appelli senza sovrapposizioni, carica piano di studi PDF (con SSD) e calcola la media su 110.',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#0f172a',
+          theme_color: '#0f172a',
+          icons: [
+            { src: iconUrl, sizes: '192x192', type: 'image/png' },
+            { src: iconUrl, sizes: '512x512', type: 'image/png' }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = manifestUrl;
+        document.head.appendChild(manifestLink);
+      } catch (_) {}
+
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('installPwaBtn');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (installBtn) installBtn.style.display = 'inline-block';
+      });
+
+      if (installBtn) {
+        installBtn.onclick = async () => {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+          } else {
+            alert('Per installare UniSitter:\n• Android (Chrome): menu in alto a destra (⋮) → "Installa app" o "Aggiungi a schermata Home".\n• iPhone/iPad (Safari): tocca "Condividi" (□↑) → "Aggiungi alla schermata Home".');
+          }
+        };
+      }
+
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        const swCode = `
+          const CACHE = 'unisitter-pwa-v2';
+          self.addEventListener('install', (e) => {
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', (e) => {
+            e.waitUntil(self.clients.claim());
+          });
+          self.addEventListener('fetch', (event) => {
+            if (event.request.method !== 'GET') return;
+            event.respondWith(
+              fetch(event.request).catch(() => caches.match(event.request))
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      }
+    })();
+
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const STORAGE_KEY = 'unisitter_clean_v6';
+    const defaultState = {
+      activeTab: 'tab-year1',
+      calendarYear: 1,
+      plan: 'Full Access Plus',
+      gapSubjects: 45,
+      gapAttempts: 20,
+      firstExamDate: '',
+      highlightedYears: { 1: true, 2: true, 3: true },
+      calendarsByYear: { 1: [], 2: [], 3: [] },
+      courses: [],
+      appeals: []
+    };
+
+    // Stato sempre inizializzato pulito/azzerato all'avvio del file
+    let state = JSON.parse(JSON.stringify(defaultState));
+
+    function rebuildAppealsFromYears() {
+      const combined = [];
+      const seen = new Set();
+      [1, 2, 3].forEach(yr => {
+        const arr = Array.isArray(state.calendarsByYear[yr]) ? state.calendarsByYear[yr] : [];
+        arr.forEach(ev => {
+          const item = { ...ev, calendarYear: yr };
+          const key = `${yr}|${item.date}|${item.course}|${item.location}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            combined.push(item);
+          }
+        });
+      });
+      state.appeals = combined;
+    }
+
+    function setStatus(msg, isErr) {
+      const el = document.getElementById('statusMsg');
+      el.textContent = msg;
+      el.style.borderLeftColor = isErr ? '#f87171' : '#38bdf8';
+    }
+
+    function formatDateIt(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || 'N/D';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function daysUntilDate(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const target = new Date(y, m - 1, d, 0, 0, 0, 0);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      return Math.round((target.getTime() - today.getTime()) / 86400000);
+    }
+
+    function formatCountdown(isoDate) {
+      const diff = daysUntilDate(isoDate);
+      if (diff === null) return '-';
+      return String(Math.abs(diff));
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+      render();
+    }
+
+    window.switchTab = function(tabId) {
+      state.activeTab = tabId;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('active', panel.id === tabId);
+      });
+    };
+
+    function finalGrade(c) {
+      const exam24 = Number(c.grade || 0);
+      const pres7 = Number(c.presencePts || 0);
+      const sync = Number(c.syncPts || 0);
+      const lab = Number(c.labPts || 0);
+      if (!c.done && exam24 <= 0 && pres7 <= 0 && sync <= 0 && lab <= 0) return 0;
+      const raw30 = exam24 + pres7 + sync + lab;
+      return Math.min(30, Number(raw30.toFixed(2)));
+    }
+
+    function getMaxPriorityForYear(yr) {
+      const targetYear = Number(yr || 1);
+      const nonExemptInYear = state.courses.filter(c =>
+        Number(c.year || 1) === targetYear && !c.exempt
+      );
+      return Math.max(1, nonExemptInYear.length);
+    }
+
+    function getYearPrioritySummary(yr) {
+      const targetYear = Number(yr || 1);
+      const inYear = state.courses.filter(c => Number(c.year || 1) === targetYear);
+      const exemptCount = inYear.filter(c => Boolean(c.exempt)).length;
+      const activeSubjects = inYear.filter(c => !Boolean(c.exempt));
+      const total = activeSubjects.length;
+      const doneCount = activeSubjects.filter(c => Boolean(c.done)).length;
+      const pendingCount = activeSubjects.filter(c => !Boolean(c.done)).length;
+      const maxPrio = getMaxPriorityForYear(targetYear);
+      return { total, exemptCount, doneCount, pendingCount, maxPrio };
+    }
+
+    function computeStats() {
+      const sostenuti = state.courses.filter(c => Boolean(c.done) || Boolean(c.exempt));
+      const totalCfuSostenuti = sostenuti.reduce((acc, c) => acc + Number(c.cfu || 0), 0);
+      const graded = sostenuti.filter(c => Number(c.cfu) > 0 && (Number(c.grade) > 0 || Number(c.presencePts) > 0 || Number(c.syncPts) > 0 || Number(c.labPts) > 0));
+      const totalWeighted = graded.reduce((acc, c) => acc + finalGrade(c) * Number(c.cfu), 0);
+      const totalCfuGraded = graded.reduce((acc, c) => acc + Number(c.cfu), 0);
+      const totalCfuPlan = state.courses.reduce((acc, c) => acc + Number(c.cfu || 0), 0);
+      const avg30 = totalCfuGraded > 0 ? totalWeighted / totalCfuGraded : 0;
+      const avg110 = avg30 * (110 / 30);
+      return { avg30, avg110, totalCfuSostenuti, totalCfuPlan };
+    }
+
+    function isAppealCompatibleWithPlan(appeal) {
+      const parts = (appeal.date || '').split('-');
+      if (parts.length !== 3) return true;
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0);
+      const isSat = d.getDay() === 6;
+      if (state.plan === 'Base') {
+        return !isSat && /roma|spazio mercatorum/i.test(appeal.location || '');
+      }
+      if (state.plan === 'Full Access') {
+        return !isSat;
+      }
+      return true;
+    }
+
+    function filterAppealsByPlan(appeals) {
+      return appeals.filter(isAppealCompatibleWithPlan);
+    }
+
+    function normalizeSubjectTokens(str) {
+      const stop = new Set(['di', 'del', 'della', 'delle', 'dei', 'degli', 'da', 'dal', 'dalla', 'e', 'ed', 'in', 'nel', 'nella', 'per', 'con', 'su', 'sul', 'sulla', 'i', 'ii', 'iii', 'iv', '1', '2', '3']);
+      return (str || '')
+        .toLowerCase()
+        .replace(/[^a-zà-ÿ0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter(t => t && !stop.has(t));
+    }
+
+    function matchesCourse(appealCourse, courseName) {
+      const aRaw = (appealCourse || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const bRaw = (courseName || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      if (!aRaw || !bRaw) return false;
+      if (aRaw === bRaw) return true;
+
+      const tokA = normalizeSubjectTokens(aRaw);
+      const tokB = normalizeSubjectTokens(bRaw);
+      if (!tokA.length || !tokB.length) return false;
+
+      if (tokA.length === tokB.length && tokA.every((t, i) => t === tokB[i])) return true;
+
+      const isShortFisicaA = tokA.length === 1 && tokA[0] === 'fisica';
+      const isShortFisicaB = tokB.length === 1 && tokB[0] === 'fisica';
+      if (isShortFisicaA !== isShortFisicaB) return false;
+
+      const [shorter, longer] = tokA.length <= tokB.length ? [tokA, tokB] : [tokB, tokA];
+      const allPresent = shorter.every(t => longer.includes(t));
+      if (!allPresent) return false;
+
+      const extraTokens = longer.filter(t => !shorter.includes(t));
+      const qualifierWords = ['tecnica', 'tecniche', 'applicata', 'applicate', 'industriale', 'industriali', 'generale', 'sperimentale', 'matematico', 'matematica', 'commerciale', 'politica', 'pubblico', 'privato'];
+      if (extraTokens.some(t => qualifierWords.includes(t))) return false;
+
+      return true;
+    }
+
+    function computeSchedule3Appeals() {
+      const hl = state.highlightedYears || { 1: true, 2: true, 3: true };
+      const validAppeals = filterAppealsByPlan(state.appeals)
+        .filter(a => {
+          const cYear = Number(a.calendarYear || 0);
+          return cYear ? Boolean(hl[cYear]) : true;
+        })
+        .slice()
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const firstExamFloor = state.firstExamDate && /^\d{4}-\d{2}-\d{2}$/.test(state.firstExamDate)
+        ? state.firstExamDate
+        : null;
+
+      const pending = state.courses
+        .filter(c => !c.done && !c.exempt && Boolean(hl[Number(c.year || 1)]))
+        .sort((a, b) => (Number(a.priority) - Number(b.priority)) || (Number(a.year || 1) - Number(b.year || 1)));
+
+      const usedDates = new Set();
+      const gapSubMs = Number(state.gapSubjects || 0) * 86400000;
+      const gapAttMs = Number(state.gapAttempts || 0) * 86400000;
+
+      const byCourse = {};
+      const scheduledRows = [];
+      let prevFirstAppealMs = null;
+
+      for (const c of pending) {
+        const picked = [];
+        let lastAttemptMs = null;
+
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          const isFirstPriorityFirstAttempt = (attempt === 1 && Number(c.priority) === 1 && firstExamFloor);
+          const match = validAppeals.find(a => {
+            if (!matchesCourse(a.course, c.name)) return false;
+            if (usedDates.has(a.date)) return false;
+            if (isFirstPriorityFirstAttempt && a.date !== firstExamFloor) return false;
+            if (!isFirstPriorityFirstAttempt && attempt === 1 && firstExamFloor && a.date < firstExamFloor) return false;
+            const t = new Date(a.date + 'T12:00:00').getTime();
+            if (attempt === 1 && prevFirstAppealMs !== null && (t - prevFirstAppealMs) < gapSubMs) {
+              return false;
+            }
+            if (attempt > 1 && lastAttemptMs !== null && (t - lastAttemptMs) < gapAttMs) {
+              return false;
+            }
+            return true;
+          });
+
+          if (match) {
+            usedDates.add(match.date);
+            const tMs = new Date(match.date + 'T12:00:00').getTime();
+            if (attempt === 1) prevFirstAppealMs = tMs;
+            lastAttemptMs = tMs;
+            picked.push({ attempt, date: match.date, location: match.location });
+            scheduledRows.push({
+              date: match.date,
+              attempt: attempt + '° appello',
+              course: c.name,
+              year: c.year || 1,
+              priority: c.priority,
+              location: match.location
+            });
+          } else {
+            picked.push({ attempt, date: 'N/D', location: '' });
+          }
+        }
+        byCourse[c.id] = picked;
+      }
+
+      scheduledRows.sort((a, b) => a.date.localeCompare(b.date));
+      return { byCourse, scheduledRows };
+    }
+
+    async function extractTextViaPdfJs(arrayBuffer) {
+      if (!window.pdfjsLib) return '';
+      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+      const pdf = await loadingTask.promise;
+      const pagesText = [];
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        const items = content.items || [];
+        let lastY = null;
+        let line = '';
+        const lines = [];
+        for (const item of items) {
+          const str = (item.str || '').trim();
+          if (!str) continue;
+          const y = item.transform ? Math.round(item.transform[5]) : null;
+          if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+            lines.push(line.trim());
+            line = str;
+          } else {
+            line += (line ? ' ' : '') + str;
+          }
+          lastY = y;
+        }
+        if (line.trim()) lines.push(line.trim());
+        pagesText.push(lines.join('
+'));
+      }
+      return pagesText.join('
+');
+    }
+
+    async function inflateDeflateBytes(bytes) {
+      if (typeof DecompressionStream === 'undefined') {
+        throw new Error('DecompressionStream non supportato in questo browser');
+      }
+      const ds = new DecompressionStream('deflate');
+      const writer = ds.writable.getWriter();
+      writer.write(bytes);
+      writer.close();
+      const buf = await new Response(ds.readable).arrayBuffer();
+      return new TextDecoder('latin1').decode(buf);
+    }
+
+    function decodePdfStringLiteral(raw) {
+      return raw
+        .replace(/\n/g, '
+')
+        .replace(/\r/g, '
+')
+        .replace(/\t/g, ' ')
+        .replace(/\\(/g, '(')
+        .replace(/\\)/g, ')')
+        .replace(/\\/g, '\');
+    }
+
+    async function extractRawStringsFromPdfBytes(uint8Array) {
+      const decoder = new TextDecoder('latin1');
+      const raw = decoder.decode(uint8Array);
+      const chunks = [];
+
+      const streamRegex = /stream
+?
+([\s\S]*?)
+?
+endstream/g;
+      let sm;
+      while ((sm = streamRegex.exec(raw)) !== null) {
+        const start = sm.index + sm[0].indexOf(sm[1]);
+        const end = start + sm[1].length;
+        const slice = uint8Array.subarray(start, end);
+        try {
+          const inflated = await inflateDeflateBytes(slice);
+          for (const strMatch of inflated.matchAll(/\(([^()\]*(?:\.[^()\]*)*)\)/g)) {
+            const decoded = decodePdfStringLiteral(strMatch[1])
+              .replace(/[^ -~ -ÿ
+]/g, ' ')
+              .replace(/[ 	]+/g, ' ')
+              .trim();
+            if (decoded.length > 0) chunks.push(decoded);
+          }
+        } catch (_) {}
+      }
+
+      if (chunks.length < 5) {
+        const parenRegex = /\(([^()\]*(?:\.[^()\]*)*)\)/g;
+        let m;
+        while ((m = parenRegex.exec(raw)) !== null) {
+          const cleaned = decodePdfStringLiteral(m[1])
+            .replace(/[^ -~ -ÿ
+]/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+          if (cleaned.length >= 2) chunks.push(cleaned);
+        }
+      }
+
+      if (chunks.length < 5) {
+        const readable = raw.match(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9\s'().,:\-\/]{3,80}/g) || [];
+        for (const r of readable) {
+          const c = r.replace(/\s+/g, ' ').trim();
+          if (c.length >= 4) chunks.push(c);
+        }
+      }
+
+      return chunks.join('
+').trim();
+    }
+
+    function determineYearBySSD(ssdRaw, courseName, explicitYear) {
+      if (explicitYear === 1 || explicitYear === 2 || explicitYear === 3) {
+        return explicitYear;
+      }
+
+      const s = (ssdRaw || '').toUpperCase().replace(/\s+/g, ' ').trim();
+      const name = (courseName || '').toLowerCase();
+
+      if (s) {
+        if (/(FIS\/0[1-8]|PHYS-0[1-6]|FIS-0[1-8]|CHIM\/0[1-7]|CHEM-0[1-7]|MAT\/0[1-4]|MATH-0[1-2]|INF\/01|INFO-01)/.test(s)) {
+          return 1;
+        }
+        if (/(MAT\/05|MATH-03)/.test(s)) {
+          if (/(ii|2|seconda)/.test(name)) return 2;
+          return 1;
+        }
+        if (/(L-LIN\/12|ANGL-01|LING-01)/.test(s)) {
+          return 1;
+        }
+        if (/(MAT\/0[6-9]|MATH-0[4-6]|SECS-S\/0[1-6]|STAT-0[1-4]|ING-IND\/1[01]|IIND-07|IIND-08|IMAT-01|ING-IND\/(1[67]|3[125])|IIND-0[45]|IEGE-01|SECS-P\/0[1-9]|SECS-P\/1[0-2]|ECON-0[1-9]|ING-INF\/0[45]|IINF-0[45])/.test(s)) {
+          return 2;
+        }
+        if (/(ING-INF\/0[12367]|IINF-0[1236]|IUS\/[0-9]{2}|GIUR-[0-9]{2}|M-FIL|SPS\/|PSIC-|PHIL-|GSPS-)/.test(s)) {
+          return 3;
+        }
+      }
+
+      if (/^fisica(\s|$)/i.test(name.trim()) && !/tecnica|industriale|ambientale/i.test(name)) {
+        return 1;
+      }
+      if (/fisica\s+tecnica/i.test(name)) {
+        return 2;
+      }
+      return 1;
+    }
+
+    function extractAllSsdFromFragment(rawText) {
+      if (!rawText) return '';
+      const ssdRegex = /(?:[A-Z]{1,4}(?:-[A-Z]{1,4})?\s*[-\/]\s*[0-9]{2}(?:\s*\/\s*[A-Z])?(?:\s*\([A-Z0-9\-\/\s]{4,14}\))?|[A-Z]{3,4}-[0-9]{2}\/[A-Z]|NN)/gi;
+      const matches = [];
+      for (const m of rawText.matchAll(ssdRegex)) {
+        const val = m[0].replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ').trim().toUpperCase();
+        if (/^\d+$/.test(val.replace(/[-\/]/g, ''))) continue;
+        if (!matches.includes(val)) matches.push(val);
+      }
+      return matches.join(' ');
+    }
+
+    function detectYearFromContext(line, fallbackIndex) {
+      if (/(3[°o]?\s*anno|terzo\s*anno|anno\s*3)/i.test(line)) return 3;
+      if (/(2[°o]?\s*anno|secondo\s*anno|anno\s*2)/i.test(line)) return 2;
+      if (/(1[°o]?\s*anno|primo\s*anno|anno\s*1)/i.test(line)) return 1;
+      if (fallbackIndex <= 4) return 1;
+      if (fallbackIndex <= 8) return 2;
+      return 3;
+    }
+
+    function titleCaseItalian(str) {
+      const minor = new Set(['e', 'ed', 'di', 'del', 'della', 'delle', 'dei', 'degli', 'da', 'dal', 'dalla', 'in', 'nel', 'nella', 'nei', 'nelle', 'su', 'sul', 'sulla', 'per', 'con', 'a', 'al', 'alla', 'ai', 'alle', 'il', 'lo', 'la', 'i', 'gli', 'le', 'un', 'uno', 'una']);
+      return str
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((w, idx) => {
+          if (/^(i|ii|iii|iv|v|vi|vii|viii|ix|x)$/i.test(w)) return w.toUpperCase();
+          if (idx > 0 && minor.has(w)) return w;
+          return w.charAt(0).toUpperCase() + w.slice(1);
+        })
+        .join(' ');
+    }
+
+    function parseCoursesFromText(text) {
+      const normalized = text.replace(/\s+/g, ' ').trim();
+      const found = [];
+      const seenNames = new Set();
+      let idx = 1;
+
+      const ssdPattern = `([A-Z]{1,4}(?:-[A-Z]{2,4})?[-\/][0-9]{2}(?:\s*\([A-Z0-9]{4}-[0-9]{2}\/[A-Z]\)|\/[A-Z])?)`;
+
+      const mercatorumRegex = new RegExp(
+        `(?:^|(?<=\s))(1|2|3)\s+([A-ZÀ-Ü0-9'’().,\/\-\s]+?)\s+(?:${ssdPattern}\s+)?(DA SOSTENERE|CONVALIDATO(?:\s+ABILITA'?\s+PROFESSIONALI)?|ESONERATO|SUPERATO)\s+(\d{1,2})\s+(\d{1,2})(?=\s+(?:1|2|3)\s+|\s+0\s+0\/110|\s+Il presente documento|$)`,
+        'gi'
+      );
+
+      for (const m of normalized.matchAll(mercatorumRegex)) {
+        const explicitYear = Number(m[1]);
+        let rawName = m[2].replace(/\s+/g, ' ').trim();
+        let ssdVal = (m[3] || '').replace(/\s+/g, ' ').trim();
+        if (!ssdVal) {
+          ssdVal = extractAllSsdFromFragment(rawName);
+          if (ssdVal) {
+            rawName = rawName.replace(new RegExp(ssdVal.replace(/[.*+?^${}()|[\]\]/g, '\$&'), 'i'), '').replace(/\s+/g, ' ').trim();
+          }
+        }
+        const statusWord = (m[4] || '').toUpperCase();
+        const cfuAcq = Number(m[5]);
+        const cfuRic = Number(m[6]);
+        const cfu = cfuRic > 0 ? cfuRic : (cfuAcq > 0 ? cfuAcq : 6);
+        const isDone = /CONVALIDATO|ESONERATO|SUPERATO/.test(statusWord) || (cfuRic > 0 && cfuAcq >= cfuRic);
+
+        const cleanName = titleCaseItalian(rawName);
+        const key = cleanName.toLowerCase();
+        if (!seenNames.has(key)) {
+          seenNames.add(key);
+          const yearVal = determineYearBySSD(ssdVal, cleanName, explicitYear);
+          found.push({
+            id: 'pdf_' + idx + '_' + Math.random().toString(36).slice(2, 7),
+            name: cleanName,
+            ssd: ssdVal,
+            year: yearVal,
+            cfu,
+            priority: 1,
+            done: isDone,
+            exempt: /ESONERATO/i.test(statusWord),
+            grade: 0,
+            syncPts: 0,
+            labPts: 0
+          });
+          idx++;
+        }
+      }
+
+      if (found.length > 0) return found;
+
+      const lines = text.replace(/
+/g, '
+').split('
+').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      let currentYear = 0;
+
+      for (const line of lines) {
+        if (/3[°o]?\s*anno|terzo\s*anno|anno\s*3/i.test(line)) currentYear = 3;
+        else if (/2[°o]?\s*anno|secondo\s*anno|anno\s*2/i.test(line)) currentYear = 2;
+        else if (/1[°o]?\s*anno|primo\s*anno|anno\s*1/i.test(line)) currentYear = 1;
+
+        if (/universitas mercatorum|certificato di iscrizione|codice fiscale|matricola|p\.iva|segreteria|regolamento/i.test(line)) {
+          continue;
+        }
+        const m = line.match(new RegExp(
+          `^(?:([123])\s+)?([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9\s'’().,:\-\/]{2,85}?)\s+(?:${ssdPattern}\s+)?(?:(DA SOSTENERE|SUPERATO|CONVALIDATO(?:\s+ABILITA'?\s+PROFESSIONALI)?|ESONERATO)\s+)?(?:\d+\s+)?(\d{1,2})\s*(?:CFU)?$`,
+          'i'
+        ));
+        if (m) {
+          const explicitYear = m[1] ? Number(m[1]) : 0;
+          const rawName = m[2].trim();
+          if (/^(ANNO|ESAME|SSD|VOTO|DATA|CONVALIDA|CFU|ACQ|RIC|NOME ESAME|INSEGNAMENTO|TOTALE)$/i.test(rawName)) continue;
+          const ssdVal = (m[3] || '').replace(/\s+/g, ' ').trim();
+          const statusWord = (m[4] || '').toUpperCase();
+          const cfu = Number(m[5]);
+          if ([3, 6, 9, 12, 15, 18, 24].includes(cfu) || /cfu/i.test(line)) {
+            const name = rawName === rawName.toUpperCase() ? titleCaseItalian(rawName) : rawName;
+            const key = name.toLowerCase();
+            if (!seenNames.has(key)) {
+              seenNames.add(key);
+              const fallbackYear = explicitYear || currentYear || detectYearFromContext(line, idx);
+              const yearVal = determineYearBySSD(ssdVal, name, fallbackYear);
+              found.push({
+                id: 'pdf_' + idx + '_' + Math.random().toString(36).slice(2, 7),
+                name: name,
+                ssd: ssdVal,
+                year: yearVal,
+                cfu: cfu || 6,
+                priority: 1,
+                done: /SUPERATO|CONVALIDATO|ESONERATO/.test(statusWord),
+                exempt: /ESONERATO/i.test(statusWord),
+                grade: 0,
+                syncPts: 0,
+                labPts: 0
+              });
+              idx++;
+            }
+          }
+        }
+      }
+
+      return found;
+    }
+
+    function parseIcsAppeals(icsText) {
+      const unfolded = icsText.replace(/
+?
+[ 	]/g, '');
+      const blocks = unfolded.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/gi) || [];
+      return blocks.map(b => {
+        const dtMatch = b.match(/DTSTART[^:
+]*:(\d{8})/);
+        const dt = dtMatch ? dtMatch[1] : '';
+        const date = dt ? `${dt.slice(0, 4)}-${dt.slice(4, 6)}-${dt.slice(6, 8)}` : '';
+        const sumMatch = b.match(/SUMMARY[^:
+]*:([^
+]+)/);
+        const sum = sumMatch ? sumMatch[1].trim() : 'Materia';
+        const course = sum.split('(')[0].trim();
+        const locMatch = b.match(/LOCATION[^:
+]*:([^
+]+)/);
+        const loc = locMatch ? locMatch[1].replace(/\,/g, ',').replace(/\;/g, ';').trim() : 'Sede non specificata';
+        return { date, course, location: loc };
+      }).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x.date));
+    }
+
+    function buildCourseRowHtml(c, byCourse) {
+      const tr = document.createElement('tr');
+      if (c.done) tr.className = 'done-row';
+      const fg = (c.done || c.grade || c.presencePts || c.syncPts || c.labPts) ? finalGrade(c).toFixed(2) : '-';
+      const slots = byCourse[c.id] || [];
+      const rawA1 = slots[0]?.date && slots[0].date !== 'N/D' ? slots[0].date : '';
+      const rawA2 = slots[1]?.date && slots[1].date !== 'N/D' ? slots[1].date : '';
+      const rawA3 = slots[2]?.date && slots[2].date !== 'N/D' ? slots[2].date : '';
+      const a1 = c.done ? 'Escluso' : (rawA1 ? formatDateIt(rawA1) : 'N/D');
+      const g1 = c.done ? '-' : (rawA1 ? formatCountdown(rawA1) : '-');
+      const a2 = c.done ? 'Escluso' : (rawA2 ? formatDateIt(rawA2) : 'N/D');
+      const a3 = c.done ? 'Escluso' : (rawA3 ? formatDateIt(rawA3) : 'N/D');
+      const yr = Number(c.year || 1);
+      const maxPrio = getMaxPriorityForYear(yr);
+      const currentPrio = Math.min(maxPrio, Math.max(1, Number(c.priority || 1)));
+      const prioOptions = Array.from({ length: maxPrio }, (_, i) => i + 1);
+      const ssdBadge = `<input type="text" class="badge-ssd" style="width:110px;border:1px solid #6b21a8;background:#2e1065;color:#f3e8ff;padding:4px 6px;" value="${escapeAttr(c.ssd || '')}" placeholder="es. FIS/01" onchange="updateCourse('${c.id}','ssd',this.value)" />`;
+
+      tr.innerHTML = `
+        <td><input type="text" value="${escapeAttr(c.name)}" onchange="updateCourse('${c.id}','name',this.value)" /></td>
+        <td>${ssdBadge}</td>
+        <td>
+          <select onchange="updateCourse('${c.id}','year',Number(this.value))">
+            <option value="1" ${yr===1?'selected':''}>1° Anno</option>
+            <option value="2" ${yr===2?'selected':''}>2° Anno</option>
+            <option value="3" ${yr===3?'selected':''}>3° Anno</option>
+          </select>
+        </td>
+        <td><input type="number" min="1" max="30" value="${c.cfu}" style="width:55px" onchange="updateCourse('${c.id}','cfu',Number(this.value))" /></td>
+        <td>
+          <select title="Priorità da 1 a ${maxPrio} (esami dell'anno escluse materie già sostenute ed esoneri)" onchange="updateCourse('${c.id}','priority',Number(this.value))">
+            ${prioOptions.map(p => `<option value="${p}" ${currentPrio===p?'selected':''}>${p} / ${maxPrio}</option>`).join('')}
+          </select>
+        </td>
+        <td><input type="checkbox" ${c.done ? 'checked' : ''} onchange="updateCourse('${c.id}','done',this.checked)" /></td>
+        <td><input type="number" min="0" max="24" step="0.5" value="${c.grade || ''}" placeholder="0-24" style="width:62px" onchange="updateCourse('${c.id}','grade',Number(this.value))" /></td>
+        <td><input type="number" min="0" max="7" step="0.5" value="${c.presencePts || 0}" placeholder="0-7" style="width:62px" onchange="updateCourse('${c.id}','presencePts',Number(this.value))" /></td>
+        <td><input type="number" min="0" max="5" step="0.5" value="${c.syncPts || 0}" placeholder="0" style="width:60px" onchange="updateCourse('${c.id}','syncPts',Number(this.value))" /></td>
+        <td><input type="number" min="0" max="5" step="0.5" value="${c.labPts || 0}" placeholder="0" style="width:60px" onchange="updateCourse('${c.id}','labPts',Number(this.value))" /></td>
+        <td><strong>${fg}</strong></td>
+        <td>${a1}</td>
+        <td>${g1}</td>
+        <td>${a2}</td>
+        <td>${a3}</td>
+        <td><span class="${c.exempt ? 'badge-done' : (c.done ? 'badge-done' : 'badge-todo')}">${c.exempt ? 'Esonerato' : (c.done ? 'Sostenuto' : 'Da fare')}</span></td>
+      `;
+      return tr;
+    }
+
+    function renderAllAppealsTab() {
+      const filterText = (document.getElementById('allAppealsFilter')?.value || '').toLowerCase().trim();
+      const onlyCompatible = Boolean(document.getElementById('onlyActivePlanFilter')?.checked);
+      const courseMap = {};
+      state.courses.forEach(c => {
+        courseMap[c.name.toLowerCase().trim()] = c;
+      });
+
+      const list = state.appeals
+        .slice()
+        .sort((a, b) => a.date.localeCompare(b.date) || a.course.localeCompare(b.course))
+        .filter(a => {
+          const okPlan = !onlyCompatible || isAppealCompatibleWithPlan(a);
+          if (!okPlan) return false;
+          if (!filterText) return true;
+          return (a.course || '').toLowerCase().includes(filterText) ||
+                 (a.location || '').toLowerCase().includes(filterText) ||
+                 (a.date || '').toLowerCase().includes(filterText);
+        });
+
+      const abody = document.getElementById('allAppealsBody');
+      abody.innerHTML = '';
+      list.forEach(a => {
+        const cObj = courseMap[(a.course || '').toLowerCase().trim()] ||
+                     state.courses.find(c => matchesCourse(a.course, c.name));
+        const compat = isAppealCompatibleWithPlan(a);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(formatDateIt(a.date))}</td>
+          <td>${escapeHtml(formatCountdown(a.date))}</td>
+          <td>${escapeHtml(a.course)}</td>
+          <td><span class="badge-year">${cObj ? (cObj.year || 1) + '° Anno' : 'N/D'}</span></td>
+          <td>${cObj ? cObj.priority : '-'}</td>
+          <td>${compat ? 'Sì (' + escapeHtml(state.plan) + ')' : 'No'}</td>
+          <td>${escapeHtml(a.location)}</td>
+        `;
+        abody.appendChild(tr);
+      });
+    }
+
+    window.toggleYearHighlight = function(yr) {
+      const y = Number(yr);
+      if (!state.highlightedYears) state.highlightedYears = { 1: true, 2: true, 3: true };
+      state.highlightedYears[y] = !state.highlightedYears[y];
+      save();
+    };
+
+    function render() {
+      const calYrEl = document.getElementById('calendarYearSelect');
+      if (calYrEl) calYrEl.value = String(state.calendarYear || 1);
+      [1, 2, 3].forEach(yr => {
+        const badge = document.getElementById('hlBadge' + yr);
+        const active = Boolean(state.highlightedYears && state.highlightedYears[yr]);
+        if (badge) {
+          badge.textContent = active ? 'Evidenziato · clicca' : 'Spento · clicca';
+          badge.style.background = active ? '#10b981' : '#334155';
+          badge.style.color = active ? '#052e16' : '#cbd5e1';
+        }
+      });
+      document.getElementById('planSelect').value = state.plan;
+      document.getElementById('gapSubjects').value = state.gapSubjects;
+      document.getElementById('gapAttempts').value = state.gapAttempts;
+      const prioSelect = document.getElementById('firstExamDateSelect');
+      if (prioSelect) {
+        const prioPending = state.courses
+          .filter(c => !c.done)
+          .sort((a, b) => (Number(a.priority) - Number(b.priority)) || (Number(a.year || 1) - Number(b.year || 1)));
+        const prioCourse = prioPending.find(c => Number(c.priority) === 1) || prioPending[0];
+        const validAppeals = filterAppealsByPlan(state.appeals).slice().sort((a, b) => a.date.localeCompare(b.date));
+        const prioDates = prioCourse
+          ? validAppeals.filter(a => matchesCourse(a.course, prioCourse.name))
+          : [];
+        const uniqueDates = [];
+        const seenD = new Set();
+        prioDates.forEach(a => {
+          if (!seenD.has(a.date)) {
+            seenD.add(a.date);
+            uniqueDates.push(a);
+          }
+        });
+        prioSelect.innerHTML = '<option value="">-- Automatica --</option>' +
+          uniqueDates.map(a => `<option value="${a.date}" ${state.firstExamDate === a.date ? 'selected' : ''}>${formatDateIt(a.date)} (${formatCountdown(a.date)}) — ${escapeHtml(a.location)}</option>`).join('');
+        if (state.firstExamDate && !seenD.has(state.firstExamDate)) {
+          state.firstExamDate = '';
+          prioSelect.value = '';
+        }
+      }
+
+      const stats = computeStats();
+      const { byCourse, scheduledRows } = computeSchedule3Appeals();
+      const pendingCount = state.courses.filter(c => !c.done).length;
+
+      document.getElementById('kpiAvg110').textContent = stats.avg110.toFixed(2) + ' / 110';
+      document.getElementById('kpiAvg30').textContent = stats.avg30.toFixed(2) + ' / 30';
+      document.getElementById('kpiCfu').textContent = stats.totalCfuSostenuti + ' / ' + stats.totalCfuPlan;
+      document.getElementById('kpiPending').textContent = String(pendingCount);
+
+      [1, 2, 3].forEach(yr => {
+        const s = getYearPrioritySummary(yr);
+        const el = document.getElementById('prioSummary' + yr);
+        if (el) {
+          el.innerHTML = `<strong>Materie da affrontare ${yr}° Anno: ${s.total}</strong> (Priorità 1–${s.maxPrio}, esoneri esclusi) | Già sostenute: <strong>${s.doneCount}</strong> | Da fare: <strong>${s.pendingCount}</strong> | Esoneri esclusi: <strong>${s.exemptCount}</strong>.`;
+        }
+      });
+
+      const y1Body = document.getElementById('year1Body');
+      const y2Body = document.getElementById('year2Body');
+      const y3Body = document.getElementById('year3Body');
+      y1Body.innerHTML = '';
+      y2Body.innerHTML = '';
+      y3Body.innerHTML = '';
+
+      state.courses.forEach(c => {
+        const yr = Number(c.year || 1);
+        if (yr === 1) y1Body.appendChild(buildCourseRowHtml(c, byCourse));
+        else if (yr === 2) y2Body.appendChild(buildCourseRowHtml(c, byCourse));
+        else y3Body.appendChild(buildCourseRowHtml(c, byCourse));
+      });
+
+      const schedBody = document.getElementById('scheduledAppealsBody');
+      schedBody.innerHTML = '';
+      if (!scheduledRows.length) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td colspan="7" style="text-align:center;color:#94a3b8;padding:14px">Nessun appello assegnato. Carica il piano di studi (.PDF) e i calendari (.ICS) oppure evidenzia gli anni (1°, 2°, 3°).</td>`;
+        schedBody.appendChild(tr);
+      } else {
+        scheduledRows.forEach(r => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${escapeHtml(formatDateIt(r.date))}</td>
+            <td>${escapeHtml(formatCountdown(r.date))}</td>
+            <td>${escapeHtml(r.attempt)}</td>
+            <td>${escapeHtml(r.course)}</td>
+            <td>${r.year}° Anno</td>
+            <td>${r.priority}</td>
+            <td>${escapeHtml(r.location)}</td>
+          `;
+          schedBody.appendChild(tr);
+        });
+      }
+
+      renderAllAppealsTab();
+      switchTab(state.activeTab || 'tab-year1');
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function escapeAttr(s) {
+      return escapeHtml(s).replace(/"/g, '&quot;');
+    }
+
+    window.updateCourse = function(id, field, val) {
+      const idx = state.courses.findIndex(x => x.id === id);
+      if (idx >= 0) {
+        state.courses[idx][field] = val;
+        save();
+      }
+    };
+
+    window.addCourseToYear = function(yr) {
+      state.courses.push({
+        id: 'c_' + Date.now(),
+        name: 'Nuova Materia (' + yr + '° Anno)',
+        ssd: '',
+        year: yr,
+        cfu: 9,
+        priority: 3,
+        done: false,
+        grade: 0,
+        syncPts: 0,
+        labPts: 0
+      });
+      save();
+    };
+
+    document.getElementById('calendarYearSelect').onchange = e => { state.calendarYear = Number(e.target.value || 1); save(); };
+    document.getElementById('planSelect').onchange = e => { state.plan = e.target.value; save(); };
+    document.getElementById('gapSubjects').onchange = e => { state.gapSubjects = Number(e.target.value); save(); };
+    document.getElementById('gapAttempts').onchange = e => { state.gapAttempts = Number(e.target.value); save(); };
+    document.getElementById('firstExamDateSelect').onchange = e => { state.firstExamDate = e.target.value; save(); };
+
+    document.getElementById('resetBtn').onclick = () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      state = JSON.parse(JSON.stringify(defaultState));
+      setStatus('App resettata allo stato vergine.');
+      render();
+    };
+
+    document.getElementById('studyPlanInput').onchange = async e => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.pdf')) {
+        setStatus('Seleziona un file .PDF valido per il piano di studi.', true);
+        return;
+      }
+
+      try {
+        const buf = await file.arrayBuffer();
+        let extractedText = '';
+        try {
+          extractedText = await extractTextViaPdfJs(buf.slice(0));
+        } catch (_) {}
+        if (!extractedText || extractedText.trim().length < 20) {
+          extractedText = await extractRawStringsFromPdfBytes(new Uint8Array(buf));
+        }
+        const parsedCourses = parseCoursesFromText(extractedText);
+        if (parsedCourses.length > 0) {
+          state.courses = parsedCourses;
+          [1, 2, 3].forEach(yr => {
+            const maxP = getMaxPriorityForYear(yr);
+            let pCounter = 1;
+            state.courses.forEach(c => {
+              if (Number(c.year || 1) === yr) {
+                if (!c.done && !c.exempt) {
+                  c.priority = Math.min(maxP, pCounter);
+                  pCounter++;
+                } else {
+                  c.priority = Math.min(maxP, Math.max(1, Number(c.priority || 1)));
+                }
+              }
+            });
+          });
+          const c1 = parsedCourses.filter(x => x.year === 1).length;
+          const c2 = parsedCourses.filter(x => x.year === 2).length;
+          const c3 = parsedCourses.filter(x => x.year === 3).length;
+          setStatus(`PDF "${file.name}" caricato: ${parsedCourses.length} materie classificate tramite SSD (${c1} al 1° anno, ${c2} al 2° anno, ${c3} al 3° anno).`);
+          save();
+        } else {
+          setStatus('File PDF "' + file.name + '" letto, ma non ha restituito righe esame/SSD/CFU riconoscibili.', true);
+        }
+      } catch (err) {
+        setStatus('Impossibile leggere il file PDF "' + file.name + '": ' + err.message, true);
+      }
+    };
+
+    document.getElementById('appealsInput').onchange = async e => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.ics')) {
+        setStatus('Seleziona un file calendario .ICS valido.', true);
+        return;
+      }
+
+      try {
+        const text = await file.text();
+        const parsedAppeals = parseIcsAppeals(text);
+        if (parsedAppeals.length > 0) {
+          const yr = Number(document.getElementById('calendarYearSelect')?.value || state.calendarYear || 1);
+          state.calendarYear = yr;
+          state.calendarsByYear[yr] = parsedAppeals.map(a => ({ ...a, calendarYear: yr }));
+          rebuildAppealsFromYears();
+          const memCounts = [1, 2, 3].map(y => `${y}° anno: ${(state.calendarsByYear[y] || []).length}`).join(' | ');
+          setStatus(`Calendario .ICS del ${yr}° anno caricato (${parsedAppeals.length} appelli da "${file.name}"). In memoria -> ${memCounts}.`);
+          save();
+        } else {
+          setStatus('Nessun evento VEVENT valido trovato nel file "' + file.name + '".', true);
+        }
+      } catch (err) {
+        setStatus('Errore durante il caricamento del calendario "' + file.name + '": ' + err.message, true);
+      }
+    };
+
+    const EMBEDDED_EXT_ZIP_B64 = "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";
+
+    window.downloadExtensionZip = function() {
+      try {
+        const binary = atob(EMBEDDED_EXT_ZIP_B64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], { type: 'application/zip' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'unisitter_estensione_calendario.zip';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        setStatus('Estensione "unisitter_estensione_calendario.zip" scaricata. Estraila e caricala in chrome://extensions (Modalità sviluppatore).');
+      } catch (err) {
+        setStatus('Errore nel download dell'estensione: ' + err.message, true);
+      }
+    };
+
+    // --- BACKUP & RIPRISTINO JSON (per non perdere i dati se si cancella la cronologia) ---
+    function exportBackupJson() {
+      try {
+        const backupPayload = {
+          app: 'UniSitter',
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          storageKey: STORAGE_KEY,
+          state: state
+        };
+        const jsonStr = JSON.stringify(backupPayload, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `unisitter_backup_${dateStamp}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        setStatus(`Backup salvato con successo nel file "unisitter_backup_${dateStamp}.json" (${state.courses.length} materie, ${state.appeals.length} appelli).`);
+      } catch (err) {
+        setStatus('Errore durante l'esportazione del backup JSON: ' + err.message, true);
+      }
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const restored = (parsed && parsed.state && typeof parsed.state === 'object') ? parsed.state : parsed;
+          if (!restored || !Array.isArray(restored.courses)) {
+            throw new Error('Formato JSON non valido (manca la lista delle materie).');
+          }
+          state = {
+            ...JSON.parse(JSON.stringify(defaultState)),
+            ...restored
+          };
+          if (!state.calendarsByYear || typeof state.calendarsByYear !== 'object') {
+            state.calendarsByYear = { 1: [], 2: [], 3: [] };
+          }
+          rebuildAppealsFromYears();
+          save();
+          setStatus(`Backup "${file.name}" ripristinato con successo: ${state.courses.length} materie e ${state.appeals.length} appelli recuperati.`);
+        } catch (err) {
+          setStatus('Impossibile importare il backup JSON "' + file.name + '": ' + err.message, true);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    const expBtn = document.getElementById('exportBackupBtn');
+    if (expBtn) expBtn.onclick = exportBackupJson;
+    const impInput = document.getElementById('importBackupInput');
+    if (impInput) impInput.onchange = importBackupJson;
+
+    const dlExtBtn = document.getElementById('downloadExtBtn');
+    if (dlExtBtn) dlExtBtn.onclick = window.downloadExtensionZip;
+
+    render();
+  </script>
+</body>
+</html>
