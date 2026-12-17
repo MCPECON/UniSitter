@@ -316,9 +316,7 @@
             await deferredPrompt.userChoice;
             deferredPrompt = null;
           } else {
-            alert('Per installare UniSitter:
-• Android (Chrome): menu in alto a destra (⋮) → "Installa app" o "Aggiungi a schermata Home".
-• iPhone/iPad (Safari): tocca "Condividi" (□↑) → "Aggiungi alla schermata Home".');
+            alert('Per installare UniSitter:\n• Android (Chrome): menu in alto a destra (⋮) → "Installa app" o "Aggiungi a schermata Home".\n• iPhone/iPad (Safari): tocca "Condividi" (□↑) → "Aggiungi alla schermata Home".');
           }
         };
       }
@@ -646,7 +644,8 @@
       return raw
         .replace(/\n/g, '
 ')
-        .replace(/\r/g, '')
+        .replace(/\r/g, '
+')
         .replace(/\t/g, ' ')
         .replace(/\\(/g, '(')
         .replace(/\\)/g, ')')
@@ -658,8 +657,10 @@
       const raw = decoder.decode(uint8Array);
       const chunks = [];
 
-      const streamRegex = /stream?
-([\s\S]*?)?
+      const streamRegex = /stream
+?
+([\s\S]*?)
+?
 endstream/g;
       let sm;
       while ((sm = streamRegex.exec(raw)) !== null) {
@@ -828,7 +829,8 @@ endstream/g;
 
       if (found.length > 0) return found;
 
-      const lines = text.replace(//g, '
+      const lines = text.replace(/
+/g, '
 ').split('
 ').map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
       let currentYear = 0;
@@ -882,7 +884,8 @@ endstream/g;
     }
 
     function parseIcsAppeals(icsText) {
-      const unfolded = icsText.replace(/?
+      const unfolded = icsText.replace(/
+?
 [ 	]/g, '');
       const blocks = unfolded.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/gi) || [];
       return blocks.map(b => {
